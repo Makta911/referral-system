@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: referral_db
+      POSTGRES_USER: referral_user
+      POSTGRES_PASSWORD: referral_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U referral_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DJANGO_SETTINGS_MODULE=referral_system.settings
+      - DATABASE_URL=postgresql://referral_user:referral_password@db:5432/referral_db
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

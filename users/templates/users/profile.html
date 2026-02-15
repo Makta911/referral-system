@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Профиль - Реферальная система</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .profile-info {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 4px;
+            margin-bottom: 30px;
+        }
+        .info-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .info-label {
+            font-weight: bold;
+            color: #666;
+            display: inline-block;
+            width: 150px;
+        }
+        .info-value {
+            color: #333;
+        }
+        .invite-code {
+            font-size: 24px;
+            letter-spacing: 2px;
+            background-color: #e8f5e8;
+            padding: 5px 10px;
+            border-radius: 4px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button.logout {
+            background-color: #f44336;
+            margin-top: 20px;
+        }
+        button.logout:hover {
+            background-color: #da190b;
+        }
+        .error {
+            color: #f44336;
+            margin-top: 10px;
+        }
+        .success {
+            color: #4CAF50;
+            margin-top: 10px;
+        }
+        .referred-list {
+            list-style: none;
+            padding: 0;
+        }
+        .referred-list li {
+            padding: 8px;
+            background-color: #f9f9f9;
+            margin-bottom: 5px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Профиль пользователя</h1>
+
+        <div class="profile-info">
+            <div class="info-item">
+                <span class="info-label">Телефон:</span>
+                <span class="info-value">{{ user.phone_number }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Ваш инвайт-код:</span>
+                <span class="info-value invite-code">{{ user.invite_code }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Активированный код:</span>
+                <span class="info-value">{{ user.activated_invite_code|default:"Не активирован" }}</span>
+            </div>
+        </div>
+
+        {% if not user.activated_invite_code %}
+        <div class="form-group">
+            <label for="inviteCode">Активировать инвайт-код:</label>
+            <input type="text" id="inviteCode" maxlength="6" placeholder="XXXXXX">
+            <button onclick="activateInvite()">Активировать</button>
+            <div id="inviteMessage"></div>
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label>Приглашенные пользователи:</label>
+            <ul class="referred-list" id="referredList">
+                <li>Загрузка...</li>
+            </ul>
+        </div>
+
+        <button class="logout" onclick="logout()">Выйти</button>
+    </div>
+
+    <script>
+        async function loadProfile() {
+            try {
+                const response = await fetch('/api/profile/');
+                const data = await response.json();
+
+                if (response.ok) {
+                    const referredList = document.getElementById('referredList');
+                    if (data.referred_users.length > 0) {
+                        referredList.innerHTML = data.referred_users
+                            .map(phone => `<li>${phone}</li>`)
+                            .join('');
+                    } else {
+                        referredList.innerHTML = '<li>Пока нет приглашенных пользователей</li>';
+                    }
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки профиля:', error);
+            }
+        }
+
+        async function activateInvite() {
+            const code = document.getElementById('inviteCode').value;
+            const messageDiv = document.getElementById('inviteMessage');
+
+            try {
+                const response = await fetch('/api/activate-invite/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({ invite_code: code })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    messageDiv.className = 'success';
+                    messageDiv.textContent = 'Код успешно активирован!';
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    messageDiv.className = 'error';
+                    messageDiv.textContent = data.error || data.invite_code?.[0] || 'Ошибка активации';
+                }
+            } catch (error) {
+                messageDiv.className = 'error';
+                messageDiv.textContent = 'Ошибка соединения';
+            }
+        }
+
+        async function logout() {
+            try {
+                await fetch('/api/logout/', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+                window.location.href = '/';
+            } catch (error) {
+                console.error('Ошибка выхода:', error);
+            }
+        }
+
+        // Загружаем профиль при открытии страницы
+        loadProfile();
+
+        // Обновляем список каждые 10 секунд
+        setInterval(loadProfile, 10000);
+    </script>
+</body>
+</html>
