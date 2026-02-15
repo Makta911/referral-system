@@ -1,4 +1,3 @@
-import logging
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, authenticate, logout
 from django.contrib.auth.decorators import login_required
@@ -15,8 +14,6 @@ from .serializers import (
     InviteCodeSerializer, UserProfileSerializer
 )
 from .utils import send_verification_code
-
-logger = logging.getLogger(__name__)
 
 
 @swagger_auto_schema(
@@ -76,8 +73,7 @@ def verify_code(request):
 
         # Создаем или получаем пользователя
         user, created = User.objects.get_or_create(
-            phone_number=phone_number,
-            defaults={'username': phone_number}  # username для совместимости
+            phone_number=phone_number
         )
 
         # Авторизуем пользователя

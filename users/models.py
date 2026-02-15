@@ -1,9 +1,31 @@
 import random
 import string
 from django.db import models
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.utils import timezone
 from datetime import timedelta
+
+
+class UserManager(BaseUserManager):
+    """Менеджер для кастомной модели пользователя"""
+
+    def create_user(self, phone_number, password=None, **extra_fields):
+        """Создание обычного пользователя"""
+        if not phone_number:
+            raise ValueError('Номер телефона обязателен')
+
+        user = self.model(phone_number=phone_number, **extra_fields)
+        if password:
+            user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(self, phone_number, password=None, **extra_fields):
+        """Создание суперпользователя"""
+        extra_fields.setdefault('is_staff', True)
+        extra_fields.setdefault('is_superuser', True)
+
+        return self.create_user(phone_number, password, **extra_fields)
 
 
 def generate_invite_code():
@@ -14,7 +36,7 @@ def generate_invite_code():
 
 class User(AbstractUser):
     """Расширенная модель пользователя"""
-    username = None  # Убираем username
+    username = None
     phone_number = models.CharField(max_length=15, unique=True, verbose_name='Номер телефона')
     invite_code = models.CharField(
         max_length=6,
@@ -29,7 +51,8 @@ class User(AbstractUser):
         verbose_name='Активированный инвайт-код'
     )
 
-    # Добавляем related_name для групп и разрешений
+    objects = UserManager()
+
     groups = models.ManyToManyField(
         'auth.Group',
         verbose_name='groups',
@@ -48,7 +71,7 @@ class User(AbstractUser):
     )
 
     USERNAME_FIELD = 'phone_number'
-    REQUIRED_FIELDS = []  # Не требуем email и username
+    REQUIRED_FIELDS = []
 
     class Meta:
         verbose_name = 'Пользователь'

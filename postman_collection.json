@@ -1,0 +1,235 @@
+{
+  "info": {
+    "name": "Referral System API",
+    "description": "API для реферальной системы с авторизацией по номеру телефона",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "item": [
+    {
+      "name": "1. Запрос кода подтверждения",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"phone_number\": \"+79500577117\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/request-code/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "request-code"]
+        },
+        "description": "Отправляет 4-значный код на указанный номер телефона"
+      },
+      "response": [
+        {
+          "name": "Успешный запрос",
+          "code": 200,
+          "body": "{\n    \"message\": \"Код подтверждения отправлен\",\n    \"phone_number\": \"+79500577117\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Подтверждение кода",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"phone_number\": \"+79500577117\",\n    \"code\": \"1234\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/verify-code/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "verify-code"]
+        },
+        "description": "Подтверждает код и авторизует пользователя"
+      },
+      "response": [
+        {
+          "name": "Успешная авторизация",
+          "code": 200,
+          "body": "{\n    \"message\": \"Успешная авторизация\",\n    \"user\": {\n        \"id\": 1,\n        \"phone_number\": \"+79500577117\",\n        \"invite_code\": \"ABC123\",\n        \"activated_invite_code\": null,\n        \"referred_users\": []\n    }\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Получение профиля",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/profile/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "profile"]
+        },
+        "description": "Возвращает информацию о текущем пользователе (требуется авторизация)"
+      },
+      "response": [
+        {
+          "name": "Профиль пользователя",
+          "code": 200,
+          "body": "{\n    \"id\": 1,\n    \"phone_number\": \"+79500577117\",\n    \"invite_code\": \"ABC123\",\n    \"activated_invite_code\": \"XYZ789\",\n    \"referred_users\": [\n        \"+79500654321\",\n        \"+79500765432\"\n    ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. Активация инвайт-кода",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"invite_code\": \"XYZ789\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/activate-invite/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "activate-invite"]
+        },
+        "description": "Активирует чужой инвайт-код (требуется авторизация)"
+      },
+      "response": [
+        {
+          "name": "Успешная активация",
+          "code": 200,
+          "body": "{\n    \"message\": \"Инвайт-код успешно активирован\"\n}"
+        },
+        {
+          "name": "Ошибка - код уже активирован",
+          "code": 400,
+          "body": "{\n    \"error\": \"Вы уже активировали инвайт-код\"\n}"
+        },
+        {
+          "name": "Ошибка - свой код",
+          "code": 400,
+          "body": "{\n    \"error\": \"Нельзя активировать свой собственный инвайт-код\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5. Выход из системы",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/logout/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "logout"]
+        },
+        "description": "Завершает сессию пользователя"
+      },
+      "response": [
+        {
+          "name": "Успешный выход",
+          "code": 200,
+          "body": "{\n    \"message\": \"Успешный выход\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Примеры ошибок",
+      "item": [
+        {
+          "name": "Неверный номер телефона",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"phone_number\": \"123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/request-code/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "request-code"]
+            }
+          },
+          "response": [
+            {
+              "name": "Ошибка валидации",
+              "code": 400,
+              "body": "{\n    \"phone_number\": [\"Номер телефона должен содержать только цифры, +, - и пробелы\"]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Неверный код",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"phone_number\": \"+79500577117\",\n    \"code\": \"0000\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/verify-code/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "verify-code"]
+            }
+          },
+          "response": [
+            {
+              "name": "Неверный код",
+              "code": 400,
+              "body": "{\n    \"non_field_errors\": [\"Неверный код подтверждения\"]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Профиль без авторизации",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/profile/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "profile"]
+            }
+          },
+          "response": [
+            {
+              "name": "Ошибка авторизации",
+              "code": 403,
+              "body": "{\n    \"detail\": \"Authentication credentials were not provided.\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string",
+      "description": "Базовый URL сервера"
+    }
+  ]
+}

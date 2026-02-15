@@ -8,10 +8,19 @@ class PhoneNumberSerializer(serializers.Serializer):
     phone_number = serializers.CharField(max_length=15)
 
     def validate_phone_number(self, value):
-        # Базовая валидация номера телефона
-        if not value.replace('+', '').replace('-', '').replace(' ', '').isdigit():
+        # Убираем все пробелы, дефисы и скобки
+        cleaned = value.replace(' ', '').replace('-', '').replace('(', '').replace(')', '')
+
+        # Проверяем что после очистки остались только цифры и возможно +
+        if not cleaned.replace('+', '').isdigit():
             raise serializers.ValidationError("Номер телефона должен содержать только цифры, +, - и пробелы")
-        return value
+
+        # Проверяем длину (минимальная длина номера)
+        digits_only = cleaned.replace('+', '')
+        if len(digits_only) < 10 or len(digits_only) > 15:
+            raise serializers.ValidationError("Неверная длина номера телефона")
+
+        return cleaned
 
 
 class VerifyCodeSerializer(serializers.Serializer):
